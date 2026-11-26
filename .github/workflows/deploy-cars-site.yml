@@ -1,0 +1,43 @@
+name: Deploy car business website to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/cars/**"
+      - ".github/workflows/deploy-cars-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "cheap-cars-pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Prepare website files
+        run: |
+          mkdir -p site/cars
+          cp -R public/cars/. site/cars/
+          printf '<!doctype html><meta http-equiv="refresh" content="0;url=./cars/"><title>Cheap Cars and Trucks for Sale</title><a href="./cars/">Open car website</a>' > site/index.html
+          touch site/.nojekyll
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
