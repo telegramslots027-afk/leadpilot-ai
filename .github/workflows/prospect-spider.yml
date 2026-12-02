@@ -1,0 +1,68 @@
+name: Run public prospect spider
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed_urls:
+        description: "One public business website URL per line (maximum 5)"
+        required: true
+        type: string
+      max_pages:
+        description: "Maximum pages to inspect per website"
+        required: true
+        default: "10"
+        type: choice
+        options:
+          - "5"
+          - "10"
+          - "15"
+
+permissions:
+  contents: read
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run respectful public-site crawl
+        env:
+          SEED_URLS: ${{ inputs.seed_urls }}
+          MAX_PAGES: ${{ inputs.max_pages }}
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          seeds = [line.strip() for line in os.environ["SEED_URLS"].splitlines() if line.strip()]
+          if not 1 <= len(seeds) <= 5:
+              raise SystemExit("Enter between 1 and 5 seed URLs, one per line.")
+          if any(not url.startswith(("https://", "http://")) for url in seeds):
+              raise SystemExit("Every seed must start with http:// or https://.")
+          max_pages = os.environ["MAX_PAGES"]
+          if max_pages not in {"5", "10", "15"}:
+              raise SystemExit("Unsupported max-pages value.")
+          command = [
+              sys.executable, "tools/prospect_spider.py", *seeds,
+              "--max-pages", max_pages, "--max-depth", "2", "--delay", "2",
+              "--out", "prospects.csv",
+          ]
+          subprocess.run(command, check=True)
+          PY
+
+      - name: Upload CSV results
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-prospect-research
+          path: prospects.csv
+          if-no-files-found: error
+          retention-days: 3
