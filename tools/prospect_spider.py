@@ -16,17 +16,23 @@ import csv
 import re
 import sys
 import time
-from collections import defaultdict, deque
+from collections import deque
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 
-USER_AGENT = "LeadPilotPublicBusinessResearchBot/1.0 (+operator-contact: add-your-email)"
+USER_AGENT = "LeadPilotPublicBusinessResearchBot/1.0 (+https://github.com/telegramslots027-afk/leadpilot-ai)"
 EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)")
 CONTACT_WORDS = ("contact", "about", "location", "support", "reach-us", "customer-care")
+SIGNAL_TERMS = {
+    "online_ordering": ("order online", "add to cart", "checkout", "shop now", "order now"),
+    "catalogue_or_menu": ("catalogue", "catalog", "menu", "products", "shop"),
+    "contact_channel": ("contact", "whatsapp", "mailto:", "tel:"),
+    "delivery_or_booking": ("delivery", "pickup", "book now", "reservation", "booking"),
+}
 MAX_BODY_BYTES = 1_500_000
 
 
@@ -135,6 +141,7 @@ def crawl_seed(seed: str, max_pages: int, max_depth: int, delay: float):
         "phones": set(),
         "contact_pages": set(),
         "whatsapp_links": set(),
+        "signals_detected": set(),
         "source_urls": set(),
     }
     queue = deque([(seed, 0)])
@@ -170,6 +177,10 @@ def crawl_seed(seed: str, max_pages: int, max_depth: int, delay: float):
             result["page_titles"].add(title[:180])
 
         text_blob = " ".join(parser.text_parts)
+        signal_text = (text_blob + " " + " ".join(href for href, _ in parser.links)).lower()
+        for signal, terms in SIGNAL_TERMS.items():
+            if any(term in signal_text for term in terms):
+                result["signals_detected"].add(signal)
         result["emails"].update(EMAIL_RE.findall(text_blob))
         for match in PHONE_RE.findall(text_blob):
             phone = normalized_phone(match)
@@ -200,7 +211,9 @@ def crawl_seed(seed: str, max_pages: int, max_depth: int, delay: float):
                 if urlsplit(target).scheme in ("http", "https"):
                     queue.append((target, depth + 1))
 
-    for key in ("page_titles", "emails", "phones", "contact_pages", "whatsapp_links", "source_urls"):
+    result["signals_not_detected"] = sorted(set(SIGNAL_TERMS) - result["signals_detected"])
+    for key in ("page_titles", "emails", "phones", "contact_pages", "whatsapp_links",
+                "signals_detected", "signals_not_detected", "source_urls"):
         result[key] = sorted(result[key])
     return result
 
@@ -222,12 +235,13 @@ def main():
         print(f"[crawl] {seed}", file=sys.stderr)
         row = crawl_seed(seed, args.max_pages, args.max_depth, args.delay)
         if row:
-            for key in ("page_titles", "emails", "phones", "contact_pages", "whatsapp_links", "source_urls"):
+            for key in ("page_titles", "emails", "phones", "contact_pages", "whatsapp_links",
+                        "signals_detected", "signals_not_detected", "source_urls"):
                 row[key] = " | ".join(row[key])
             rows.append(row)
 
     fields = ["domain", "seed_url", "pages_crawled", "page_titles", "emails", "phones",
-              "contact_pages", "whatsapp_links", "source_urls"]
+              "contact_pages", "whatsapp_links", "signals_detected", "signals_not_detected", "source_urls"]
     with open(args.out, "w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=fields)
         writer.writeheader()
