@@ -81,6 +81,17 @@ See `docs/market-research-2026-11.md` for competitor positioning, observed publi
 Do not promise customers features or integrations that are not implemented.
 
 
+
+## Public business prospect spider
+
+A standard-library Python crawler for manually selected public business websites. It respects `robots.txt`, stays on each seed domain, waits between requests and extracts public contact channels plus basic ordering/catalogue/delivery signals. It does not log in, submit forms, bypass access controls or send messages.
+
+- Source: [`tools/prospect_spider.py`](tools/prospect_spider.py)
+- Usage and limits: [`tools/README-prospect-spider.md`](tools/README-prospect-spider.md)
+- Run from a phone or browser: open the repository's **Actions** tab, choose **Run public prospect spider**, tap **Run workflow**, and enter 1–5 public website URLs (one per line). Download the `public-prospect-research` artifact when the run completes.
+- Results are only research leads. A missing signal is not proof a business lacks a feature; verify manually before contacting anyone.
+
+
 ## Ryan Corp launch documents
 
 - [Zero-budget business plan](docs/ryan-corp-zero-budget-business-plan.md)
