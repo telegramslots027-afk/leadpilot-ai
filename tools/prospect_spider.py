@@ -177,20 +177,23 @@ def crawl_seed(seed: str, max_pages: int, max_depth: int, delay: float):
                 result["phones"].add(phone)
 
         for href, label in parser.links:
-            target = clean_url(urljoin(final_url, href))
-            if not target:
-                continue
+            raw_target = urljoin(final_url, href)
             lower = (href + " " + label).lower()
-            if "mailto:" in href.lower():
+            if href.lower().startswith("mailto:"):
                 email = href.split(":", 1)[1].split("?", 1)[0].strip()
                 if EMAIL_RE.fullmatch(email):
                     result["emails"].add(email)
-            if "tel:" in href.lower():
+                continue
+            if href.lower().startswith("tel:"):
                 phone = normalized_phone(href.split(":", 1)[1])
                 if phone:
                     result["phones"].add(phone)
+                continue
+            target = clean_url(raw_target)
+            if not target:
+                continue
             if "wa.me/" in lower or "api.whatsapp.com" in lower or "whatsapp" in lower:
-                result["whatsapp_links"].add(urljoin(final_url, href))
+                result["whatsapp_links"].add(raw_target)
             if any(word in lower for word in CONTACT_WORDS):
                 result["contact_pages"].add(target)
             if depth < max_depth and urlsplit(target).netloc.lower() == allowed_host:
