@@ -17,11 +17,11 @@ This is a first-pass list from public business listings. It is not evidence that
 
 ## Strongest discovery lead: NJEIFORBI
 
-The official website at https://www.njeiforbi.com/ already exposes:
+The official website at https://www.njeiforbi.com/ (which lists Buea in its page title, so confirm which branch/management you would approach) already exposes:
 - Product catalogue and add-to-cart controls
 - Delivery and local pickup information
 - Customer support / locations navigation
-- A published phone number (+237 670 453 365)
+- A published website support phone number (+237 670 453 365); the Bamenda business listing separately shows +237 669 80 02 61
 - MTN Mobile Money among displayed payment methods
 
 Therefore, selling them a basic online shop would be a weak and potentially embarrassing pitch. The useful next step is a short discovery conversation about a measurable bottleneck, not another demo.
